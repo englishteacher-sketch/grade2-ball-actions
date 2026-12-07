@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sports Action Run! • Grade 2 PE English Arcade (Mailiao Elementary)</title>
+  <!-- Google Font: Quicksand (500, 600, 700) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Quicksand', 'sans-serif'],
+          },
+          boxShadow: {
+            'arcade': '0 5px 0 rgba(15, 23, 42, 0.22)',
+            'arcade-sm': '0 3px 0 rgba(15, 23, 42, 0.18)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      font-family: 'Quicksand', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #dcfce7 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Tactile chunky arcade buttons */
+    .btn-arcade {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-arcade:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.2) !important;
+    }
+    .btn-arcade:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    @keyframes teamPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+    .team-active-card {
+      animation: teamPulse 2s infinite ease-in-out;
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(0) rotate(-35deg); opacity: 0; }
+      70% { transform: scale(1.35) rotate(12deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .star-pop {
+      display: inline-block;
+      animation: starPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes flyStar {
+      0% { transform: translate(0, 0) scale(0.7) rotate(0deg); opacity: 1; }
+      60% { transform: translate(var(--tx), var(--ty)) scale(1.45) rotate(180deg); opacity: 1; }
+      100% { transform: translate(var(--tx), calc(var(--ty) - 35px)) scale(0.4) rotate(320deg); opacity: 0; }
+    }
+    .flying-star {
+      position: fixed;
+      pointer-events: none;
+      z-index: 90;
+      font-size: 28px;
+      animation: flyStar 0.85s ease-out forwards;
+      filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.65));
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 80;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased select-none">
+
+  <!-- Celebration Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Banner (No alert() used) -->
+  <div id="toast-banner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+    <div class="bg-slate-900/95 text-white px-5 py-2.5 rounded-2xl shadow-2xl font-bold text-sm sm:text-base flex items-center gap-2 border-2 border-amber-400/60">
+      <span id="toast-icon" class="text-xl">⭐</span>
+      <span id="toast-text">Great job!</span>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       CLASSROOM MANAGEMENT: FULL-SCREEN FREEZE OVERLAY
+       ===================================================================== -->
+  <div id="freeze-overlay" class="fixed inset-0 z-50 hidden bg-sky-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+    <div class="text-8xl sm:text-9xl mb-4 animate-bounce">❄️</div>
+    <h2 class="text-5xl sm:text-7xl font-bold text-white tracking-wide drop-shadow-lg">FREEZE!</h2>
+    <p class="text-2xl sm:text-3xl font-bold text-sky-200 mt-3">Stop moving &amp; hold your ball!</p>
+    <p class="text-xl sm:text-2xl font-bold text-amber-300 mt-1 zh-text">停！不要動，把球抱好！</p>
+    <button onclick="dismissFreeze()" class="btn-arcade mt-8 px-10 py-4 rounded-3xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xl sm:text-2xl shadow-arcade">
+      ☀️ Unfreeze / Resume Run!
+    </button>
+  </div>
+
+  <!-- =====================================================================
+       STAR CHAMPIONS PODIUM MODAL
+       ===================================================================== -->
+  <div id="podium-modal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border-4 border-amber-400 text-center">
+      <div class="text-5xl mb-2">🏆⭐🏆</div>
+      <h2 class="text-3xl sm:text-4xl font-bold text-slate-900">Star Champions Podium!</h2>
+      <p class="text-sm sm:text-base font-bold text-amber-600 zh-text mt-0.5">恭喜大家！麥寮國小運動英語小達人！</p>
+      <div id="podium-standings" class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"></div>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <button onclick="speakText('Congratulations everyone! Good job! You are Star Champions!')" class="btn-arcade px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm sm:text-base shadow-arcade-sm">
+          🔊 Cheer Audio
+        </button>
+        <button onclick="closePodium()" class="btn-arcade px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-sm sm:text-base shadow-arcade-sm">
+          Back to Run
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOP HEADER BAR
+       ===================================================================== -->
+  <header class="bg-white/95 backdrop-blur border-b-4 border-sky-300 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-2xl shadow-arcade-sm shrink-0">
+          🏃
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+              Sports Action Run!
+            </h1>
+            <span class="hidden xl:inline-block text-xs font-bold bg-sky-100 text-sky-800 px-2.5 py-0.5 rounded-full">
+              Mailiao Elementary 麥寮國小 • Grade 2 PE
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 zh-text">
+            運動與球類動作 • Run, Speak English &amp; Collect Stars!
+          </p>
+        </div>
+      </div>
+
+      <!-- Classroom Controls -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <!-- Team Count -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <span class="text-[11px] font-bold text-slate-500 px-1 hidden sm:inline">Teams:</span>
+          <button onclick="setTeamCount(2)" id="team-btn-2" class="px-2 py-0.5 rounded-lg text-xs font-bold">2</button>
+          <button onclick="setTeamCount(3)" id="team-btn-3" class="px-2 py-0.5 rounded-lg text-xs font-bold">3</button>
+          <button onclick="setTeamCount(4)" id="team-btn-4" class="px-2 py-0.5 rounded-lg text-xs font-bold">4</button>
+        </div>
+
+        <!-- Speed Selector -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button onclick="setSpeed('slow')" id="spd-slow" class="px-2 py-0.5 rounded-lg text-xs font-bold">🐢 Slow</button>
+          <button onclick="setSpeed('normal')" id="spd-normal" class="px-2 py-0.5 rounded-lg text-xs font-bold">🏃 Normal</button>
+          <button onclick="setSpeed('fast')" id="spd-fast" class="px-2 py-0.5 rounded-lg text-xs font-bold">⚡ Fast</button>
+        </div>
+
+        <!-- Duration Selector -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button onclick="setDuration(30)" id="dur-30" class="px-2 py-0.5 rounded-lg text-xs font-bold">30s</button>
+          <button onclick="setDuration(45)" id="dur-45" class="px-2 py-0.5 rounded-lg text-xs font-bold">45s</button>
+          <button onclick="setDuration(60)" id="dur-60" class="px-2 py-0.5 rounded-lg text-xs font-bold">60s</button>
+        </div>
+
+        <!-- Bilingual Toggle -->
+        <button onclick="toggleMandarin()" class="btn-arcade px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-300 font-bold text-xs shadow-arcade-sm">
+          🇹🇼 中文: <span id="mandarin-status" class="underline">ON</span>
+        </button>
+
+        <!-- SFX Toggle -->
+        <button onclick="toggleSound()" class="btn-arcade px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border-2 border-emerald-300 font-bold text-xs shadow-arcade-sm">
+          <span id="sound-icon">🔊</span>
+        </button>
+
+        <!-- Podium -->
+        <button onclick="openPodium()" class="btn-arcade px-2.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-arcade-sm">
+          🏆 <span class="hidden sm:inline">Podium</span>
+        </button>
+
+        <!-- Freeze -->
+        <button onclick="triggerFreeze()" class="btn-arcade px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-arcade-sm">
+          ❄️ FREEZE!
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN WORKSPACE
+       ===================================================================== -->
+  <main class="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 space-y-3">
+
+    <!-- ROW 1: PERSISTENT STAR SCOREBOARD -->
+    <section class="bg-white/95 rounded-3xl p-2.5 sm:p-3 shadow-md border-2 border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">⭐</span>
+          <span class="text-sm sm:text-base font-bold text-slate-800">Team Star Scoreboard</span>
+          <span class="text-xs font-semibold text-slate-400 hidden md:inline">(Tap a team card to select runner)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="nextTeam()" class="btn-arcade px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-arcade-sm">
+            Next Team ➡️
+          </button>
+          <button onclick="confirmResetStars()" id="btn-reset-stars" class="btn-arcade px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs sm:text-sm shadow-arcade-sm">
+            Reset Stars
+          </button>
+        </div>
+      </div>
+      <div id="scoreboard-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+    </section>
+
+    <!-- ROW 2: 5 SPORT MODE SELECTOR TABS (4 SPORTS + ALL-STAR RELAY) -->
+    <nav class="grid grid-cols-2 sm:grid-cols-5 gap-2" role="tablist">
+      <button onclick="selectSportMode('basketball')" id="tab-basketball" class="btn-arcade rounded-2xl py-2 px-3 font-bold text-xs sm:text-sm border-2 flex items-center justify-center gap-1.5 shadow-arcade-sm">
+        <span class="text-xl">🏀</span>
+        <div class="text-left leading-tight">
+          <div>Basketball</div>
+          <div class="text-[11px] opacity-85 zh-text">籃球</div>
+        </div>
+      </button>
+      <button onclick="selectSportMode('soccer')" id="tab-soccer" class="btn-arcade rounded-2xl py-2 px-3 font-bold text-xs sm:text-sm border-2 flex items-center justify-center gap-1.5 shadow-arcade-sm">
+        <span class="text-xl">⚽</span>
+        <div class="text-left leading-tight">
+          <div>Soccer</div>
+          <div class="text-[11px] opacity-85 zh-text">足球</div>
+        </div>
+      </button>
+      <button onclick="selectSportMode('baseball')" id="tab-baseball" class="btn-arcade rounded-2xl py-2 px-3 font-bold text-xs sm:text-sm border-2 flex items-center justify-center gap-1.5 shadow-arcade-sm">
+        <span class="text-xl">⚾</span>
+        <div class="text-left leading-tight">
+          <div>Baseball</div>
+          <div class="text-[11px] opacity-85 zh-text">棒球</div>
+        </div>
+      </button>
+      <button onclick="selectSportMode('bowling')" id="tab-bowling" class="btn-arcade rounded-2xl py-2 px-3 font-bold text-xs sm:text-sm border-2 flex items-center justify-center gap-1.5 shadow-arcade-sm">
+        <span class="text-xl">🎳</span>
+        <div class="text-left leading-tight">
+          <div>Bowling</div>
+          <div class="text-[11px] opacity-85 zh-text">保齡球</div>
+        </div>
+      </button>
+      <button onclick="selectSportMode('relay')" id="tab-relay" class="col-span-2 sm:col-span-1 btn-arcade rounded-2xl py-2 px-3 font-bold text-xs sm:text-sm border-2 flex items-center justify-center gap-1.5 shadow-arcade-sm">
+        <span class="text-xl">🏆</span>
+        <div class="text-left leading-tight">
+          <div>All-Star Relay</div>
+          <div class="text-[11px] opacity-85 zh-text">全能接力</div>
+        </div>
+      </button>
+    </nav>
+
+    <!-- ROW 3: MAIN RUNNER ARENA (LEFT 8 COLS) + TEACHER BONUS PANEL (RIGHT 4 COLS) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+
+      <!-- LEFT COLUMN: SPELLING-RUN STYLE 3-LANE RUNNER -->
+      <section class="lg:col-span-8 bg-white rounded-3xl p-3 sm:p-4 shadow-md border-2 border-slate-200 flex flex-col justify-between">
+        <!-- Mission Prompt Banner -->
+        <div class="bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-500 rounded-2xl p-3 text-white shadow-sm mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <button onclick="speakCurrentMission()" class="btn-arcade w-11 h-11 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xl flex items-center justify-center shadow-arcade-sm shrink-0" title="Listen to Mission">
+              🔊
+            </button>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">Mission Prompt</span>
+                <span id="relay-stage-badge" class="hidden text-[10px] font-bold uppercase bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">🏀 Basketball</span>
+              </div>
+              <div id="mission-text-en" class="text-base sm:text-xl font-bold leading-snug mt-0.5">
+                Tap START RUN to play!
+              </div>
+              <div id="mission-text-zh" class="text-xs font-semibold text-sky-100 zh-text">
+                點擊開始跑步，選擇正確的英文門！
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Run HUD -->
+          <div class="flex items-center gap-2 ml-auto">
+            <div class="bg-slate-900/35 px-3 py-1.5 rounded-xl text-center">
+              <div class="text-[10px] font-bold uppercase opacity-80">Time</div>
+              <div id="hud-timer" class="text-lg font-bold leading-none">45s</div>
+            </div>
+            <div class="bg-slate-900/35 px-3 py-1.5 rounded-xl text-center">
+              <div class="text-[10px] font-bold uppercase opacity-80">Run ⭐</div>
+              <div id="hud-stars" class="text-lg font-bold text-amber-300 leading-none">0</div>
+            </div>
+            <div id="hud-combo-box" class="hidden bg-amber-400 text-slate-950 px-2.5 py-1.5 rounded-xl text-center">
+              <div class="text-[10px] font-bold uppercase">Combo</div>
+              <div id="hud-combo" class="text-lg font-bold leading-none">🔥 x2</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Lane HTML5 Canvas Container -->
+        <div id="canvas-wrapper" class="relative w-full rounded-2xl overflow-hidden border-4 border-slate-800/20 bg-slate-900 shadow-inner flex-1 min-h-[340px] sm:min-h-[395px]">
+          <canvas id="runner-canvas" class="w-full h-full block cursor-pointer"></canvas>
+
+          <!-- START OVERLAY -->
+          <div id="start-overlay" class="absolute inset-0 bg-slate-900/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
+            <div class="bg-white rounded-3xl px-6 py-5 shadow-2xl border-4 border-amber-400 max-w-md w-full">
+              <div id="start-sport-emoji" class="text-5xl mb-1">🏀</div>
+              <h2 id="start-title" class="text-2xl sm:text-3xl font-bold text-slate-900">Basketball Run!</h2>
+              <p class="text-sm font-bold text-slate-600 mt-1">
+                Active Runner: <span id="start-team-name" class="text-rose-600">Red Team</span>
+              </p>
+              <p class="text-xs font-semibold text-slate-500 mt-1 zh-text">
+                點擊跑道、使用上下鍵或按鈕切換跑道，撞進正確答案的門！
+              </p>
+              <button onclick="startRun()" class="btn-arcade mt-4 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-xl shadow-arcade">
+                ▶️ START RUN!
+              </button>
+            </div>
+          </div>
+
+          <!-- RUN COMPLETE + BONUS TPR CHALLENGE OVERLAY -->
+          <div id="finish-overlay" class="hidden absolute inset-0 bg-slate-900/70 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+            <div class="bg-white rounded-3xl px-5 py-5 shadow-2xl border-4 border-amber-400 max-w-md w-full">
+              <div class="text-4xl mb-1">🎉⭐⭐⭐🎉</div>
+              <h3 class="text-2xl sm:text-3xl font-bold text-slate-900">Run Complete!</h3>
+              <p id="finish-summary" class="text-sm sm:text-base font-bold text-emerald-600 mt-0.5">
+                Red Team earned +8 ⭐!
+              </p>
+
+              <!-- Bonus TPR Challenge Box -->
+              <div class="mt-3 bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-left">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold uppercase text-amber-800">🤸 Bonus TPR Team Challenge!</span>
+                  <button onclick="speakFinishTpr()" class="btn-arcade px-2 py-1 rounded-lg bg-sky-500 text-white text-xs font-bold">🔊 Listen</button>
+                </div>
+                <p id="finish-tpr-en" class="text-sm font-bold text-slate-900 mt-1">
+                  Stand up, pretend to ROLL the ball, and say: "Yes, I can! I can roll the ball!"
+                </p>
+                <p id="finish-tpr-zh" class="text-xs font-semibold text-amber-900/80 zh-text mt-0.5">
+                  全隊起立做出滾球動作，並大聲念出英文句型！
+                </p>
+                <button onclick="awardFinishTprBonus(event)" id="btn-finish-tpr" class="btn-arcade mt-2.5 w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-sm shadow-arcade-sm">
+                  ⭐ +2 ⭐ Award TPR Bonus!
+                </button>
+              </div>
+
+              <div class="mt-3.5 flex flex-wrap justify-center gap-2">
+                <button onclick="startRun()" class="btn-arcade px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-arcade-sm">
+                  🔄 Run Again
+                </button>
+                <button onclick="nextTeamAndReady()" class="btn-arcade px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-arcade-sm">
+                  Next Team ➡️
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Touch / Smartboard Lane Controls Bar (Outside Canvas) -->
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <button onclick="moveLane(-1)" class="btn-arcade flex-1 py-3 px-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-base sm:text-lg shadow-arcade flex items-center justify-center gap-2">
+            <span>⬆️</span><span>Move UP</span>
+          </button>
+          <button onclick="moveLane(1)" class="btn-arcade flex-1 py-3 px-4 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-base sm:text-lg shadow-arcade flex items-center justify-center gap-2">
+            <span>⬇️</span><span>Move DOWN</span>
+          </button>
+          <button onclick="stopAndResetToStart()" class="btn-arcade px-4 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm sm:text-base shadow-arcade">
+            🔄 Restart
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: INTEGRATED TPR, VOCABULARY & SENTENCE PATTERN BONUS PANEL -->
+      <aside class="lg:col-span-4 bg-gradient-to-b from-amber-50 via-white to-sky-50 rounded-3xl p-3.5 shadow-md border-2 border-amber-300 flex flex-col justify-between gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-900 font-bold text-[10px] uppercase tracking-wider">
+              Teacher Bonus Panel
+            </span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-tight mt-0.5">
+              TPR &amp; Speaking Stars ⭐
+            </h3>
+          </div>
+          <span id="bonus-active-team" class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 shrink-0">
+            Red Team
+          </span>
+        </div>
+
+        <!-- 1. Live Synced Flashcard -->
+        <div class="bg-white rounded-2xl p-3 border-2 border-sky-200 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-bold uppercase text-sky-600">1. Live Target Flashcard</span>
+            <button onclick="speakLiveFlashcard()" class="btn-arcade px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-arcade-sm">
+              🔊 Speak
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="fc-emoji" class="text-4xl bg-sky-50 w-14 h-14 rounded-2xl flex items-center justify-center border border-sky-200 shrink-0">🏀</div>
+            <div>
+              <div id="fc-word-en" class="text-xl font-bold text-slate-900 leading-tight">Basketball</div>
+              <div id="fc-word-zh" class="text-xs font-bold text-sky-700 zh-text">籃球</div>
+              <div id="fc-tpr-en" class="text-xs font-semibold text-slate-600 mt-0.5">TPR: Pretend to shoot a basketball!</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Interactive 3-Pattern Sentence Strip -->
+        <div class="bg-white rounded-2xl p-3 border-2 border-violet-200 shadow-sm space-y-2">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold uppercase text-violet-600">2. Sentence Patterns</span>
+            <div class="flex gap-1">
+              <button onclick="setPatternIndex(0)" id="pat-btn-0" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-violet-600 text-white">1. Sport</button>
+              <button onclick="setPatternIndex(1)" id="pat-btn-1" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">2. Can you?</button>
+              <button onclick="setPatternIndex(2)" id="pat-btn-2" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">3. I can...</button>
+            </div>
+          </div>
+
+          <div class="bg-sky-50 rounded-xl p-2 border border-sky-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-sky-600">👩‍🏫 Teacher:</div>
+              <div id="pattern-q-en" class="text-sm font-bold text-slate-900 leading-snug">"What sport is it?"</div>
+              <div id="pattern-q-zh" class="text-[11px] font-semibold text-slate-500 zh-text">這是什麼運動？</div>
+            </div>
+            <button onclick="speakCurrentPattern('q')" class="btn-arcade shrink-0 w-9 h-9 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-base flex items-center justify-center shadow-arcade-sm">🔊</button>
+          </div>
+
+          <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-emerald-700">🙋 Students:</div>
+              <div id="pattern-a-en" class="text-sm font-bold text-emerald-800 leading-snug">"It's basketball!"</div>
+              <div id="pattern-a-zh" class="text-[11px] font-semibold text-slate-500 zh-text">這是籃球！</div>
+            </div>
+            <button onclick="speakCurrentPattern('a')" class="btn-arcade shrink-0 w-9 h-9 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-base flex items-center justify-center shadow-arcade-sm">🔊</button>
+          </div>
+        </div>
+
+        <!-- 3. 4 One-Tap Teacher Bonus Star Buttons -->
+        <div>
+          <div class="text-[10px] font-bold uppercase text-slate-500 mb-1.5">3. Award Bonus Stars to Active Team:</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="awardBonusStar(event, 'Said Word')" class="btn-arcade bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-sky-950 rounded-xl px-2.5 py-2 flex items-center justify-between shadow-arcade-sm">
+              <div class="text-left leading-tight">
+                <div class="text-xs font-bold">🗣️ Said Word</div>
+                <div class="text-[10px] font-semibold text-sky-700 zh-text">說出單字</div>
+              </div>
+              <span class="bg-amber-400 text-slate-950 text-[11px] font-bold px-1.5 py-0.5 rounded-lg">+1 ⭐</span>
+            </button>
+
+            <button onclick="awardBonusStar(event, 'Sentence')" class="btn-arcade bg-violet-50 hover:bg-violet-100 border-2 border-violet-300 text-violet-950 rounded-xl px-2.5 py-2 flex items-center justify-between shadow-arcade-sm">
+              <div class="text-left leading-tight">
+                <div class="text-xs font-bold">💬 Sentence</div>
+                <div class="text-[10px] font-semibold text-violet-700 zh-text">說出句型</div>
+              </div>
+              <span class="bg-amber-400 text-slate-950 text-[11px] font-bold px-1.5 py-0.5 rounded-lg">+1 ⭐</span>
+            </button>
+
+            <button onclick="awardBonusStar(event, 'TPR Move')" class="btn-arcade bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-950 rounded-xl px-2.5 py-2 flex items-center justify-between shadow-arcade-sm">
+              <div class="text-left leading-tight">
+                <div class="text-xs font-bold">🤸 TPR Move</div>
+                <div class="text-[10px] font-semibold text-emerald-700 zh-text">做出動作</div>
+              </div>
+              <span class="bg-amber-400 text-slate-950 text-[11px] font-bold px-1.5 py-0.5 rounded-lg">+1 ⭐</span>
+            </button>
+
+            <button onclick="awardBonusStar(event, 'Teamwork')" class="btn-arcade bg-amber-50 hover:bg-amber-100 border-2 border-amber-400 text-amber-950 rounded-xl px-2.5 py-2 flex items-center justify-between shadow-arcade-sm">
+              <div class="text-left leading-tight">
+                <div class="text-xs font-bold">🤝 Teamwork</div>
+                <div class="text-[10px] font-semibold text-amber-800 zh-text">團隊合作</div>
+              </div>
+              <span class="bg-amber-400 text-slate-950 text-[11px] font-bold px-1.5 py-0.5 rounded-lg">+1 ⭐</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. CURRICULUM DATA & GLOBAL STATE
+       ========================================================================= */
+    const VOCAB_ITEMS = {
+      // 4 Sports
+      basketball: { id: 'basketball', type: 'sport', en: 'Basketball', zh: '籃球', emoji: '🏀', tpr: 'Pretend to shoot a basketball!', color: '#f97316' },
+      soccer:     { id: 'soccer',     type: 'sport', en: 'Soccer',     zh: '足球', emoji: '⚽', tpr: 'Pretend to kick a soccer ball!', color: '#10b981' },
+      baseball:   { id: 'baseball',   type: 'sport', en: 'Baseball',   zh: '棒球', emoji: '⚾', tpr: 'Pretend to swing a baseball bat!', color: '#0ea5e9' },
+      bowling:    { id: 'bowling',    type: 'sport', en: 'Bowling',    zh: '保齡球', emoji: '🎳', tpr: 'Bend down and roll a bowling ball!', color: '#8b5cf6' },
+      // 5 Ball Actions
+      throw:      { id: 'throw',      type: 'action', en: 'Throw',  zh: '丟球', emoji: '🤾', tpr: 'Pretend to throw a ball forward!', color: '#f43f5e' },
+      catch:      { id: 'catch',      type: 'action', en: 'Catch',  zh: '接球', emoji: '🙌', tpr: 'Extend both hands and catch!', color: '#06b6d4' },
+      kick:       { id: 'kick',       type: 'action', en: 'Kick',   zh: '踢球', emoji: '🦵', tpr: 'Pretend to gently kick a ball!', color: '#22c55e' },
+      bounce:     { id: 'bounce',     type: 'action', en: 'Bounce', zh: '拍球', emoji: '🏀', tpr: 'Move one hand up and down to bounce!', color: '#f59e0b' },
+      roll:       { id: 'roll',       type: 'action', en: 'Roll',   zh: '滾球', emoji: '🎳', tpr: 'Bend slightly and roll on the floor!', color: '#a855f7' }
+    };
+
+    const SPORT_MODES = {
+      basketball: { id: 'basketball', name: 'Basketball Run!', emoji: '🏀', zh: '籃球', tabClass: 'bg-orange-500 border-orange-700 text-white', actions: ['bounce', 'throw', 'catch'] },
+      soccer:     { id: 'soccer',     name: 'Soccer Run!',     emoji: '⚽', zh: '足球', tabClass: 'bg-emerald-500 border-emerald-700 text-white', actions: ['kick', 'catch', 'roll'] },
+      baseball:   { id: 'baseball',   name: 'Baseball Run!',   emoji: '⚾', zh: '棒球', tabClass: 'bg-sky-500 border-sky-700 text-white', actions: ['throw', 'catch', 'bounce'] },
+      bowling:    { id: 'bowling',    name: 'Bowling Run!',    emoji: '🎳', zh: '保齡球', tabClass: 'bg-violet-600 border-violet-800 text-white', actions: ['roll', 'throw', 'catch'] },
+      relay:      { id: 'relay',      name: 'All-Star 4-Sport Relay!', emoji: '🏆', zh: '全能接力', tabClass: 'bg-gradient-to-r from-amber-500 to-rose-500 border-rose-700 text-white', actions: ['throw', 'catch', 'kick', 'bounce', 'roll'] }
+    };
+
+    const RELAY_ORDER = ['basketball', 'soccer', 'baseball', 'bowling'];
+
+    const state = {
+      teamCount: 4,
+      activeTeamIndex: 0,
+      sportMode: 'basketball',
+      currentVisualSport: 'basketball',
+      speed: 'normal',       // 'slow', 'normal', 'fast'
+      duration: 45,          // 30, 45, 60
+      mandarinVisible: true,
+      soundEnabled: true,
+      patternIndex: 0,
+      resetConfirmPending: false,
+      frozen: false,
+      teams: [
+        { name: 'Red Team',    zh: '紅隊', stars: 0, hex: '#f43f5e', bg: 'bg-rose-50',    border: 'border-rose-400',    badge: 'bg-rose-500',    text: 'text-rose-900',    ring: 'ring-rose-400' },
+        { name: 'Blue Team',   zh: '藍隊', stars: 0, hex: '#0ea5e9', bg: 'bg-sky-50',     border: 'border-sky-400',     badge: 'bg-sky-500',     text: 'text-sky-900',     ring: 'ring-sky-400' },
+        { name: 'Green Team',  zh: '綠隊', stars: 0, hex: '#10b981', bg: 'bg-emerald-50', border: 'border-emerald-400', badge: 'bg-emerald-500', text: 'text-emerald-900', ring: 'ring-emerald-400' },
+        { name: 'Yellow Team', zh: '黃隊', stars: 0, hex: '#f59e0b', bg: 'bg-amber-50',   border: 'border-amber-400',   badge: 'bg-amber-500',   text: 'text-amber-900',   ring: 'ring-amber-400' }
+      ]
+    };
+
+    /* =========================================================================
+       2. WEB AUDIO API SYNTHESIZER & WEB SPEECH API
+       ========================================================================= */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, type = 'sine', dur = 0.14, delay = 0, vol = 0.16, slideTo = null) {
+      if (!state.soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    function playSFX(type) {
+      if (!state.soundEnabled) return;
+      if (type === 'star') {
+        playTone(659.25, 'triangle', 0.11, 0, 0.18);
+        playTone(987.77, 'sine', 0.18, 0.08, 0.2);
+      } else if (type === 'correct') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 'triangle', 0.16, i * 0.06, 0.18));
+      } else if (type === 'wrong') {
+        playTone(260, 'sine', 0.16, 0, 0.18, 190);
+      } else if (type === 'cone') {
+        playTone(300, 'triangle', 0.12, 0, 0.18, 480);
+      } else if (type === 'lane') {
+        playTone(440, 'sine', 0.05, 0, 0.09, 540);
+      } else if (type === 'pin') {
+        playTone(360 + Math.random() * 240, 'square', 0.08, 0, 0.1);
+      } else if (type === 'freeze') {
+        playTone(1760, 'sine', 0.15, 0, 0.18, 1320);
+        playTone(1760, 'sine', 0.22, 0.16, 0.18, 1180);
+      } else if (type === 'cheer') {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, 'triangle', 0.22, i * 0.07, 0.18));
+      }
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = state.speed === 'slow' ? 0.85 : 0.96;
+      u.pitch = 1.08;
+      window.speechSynthesis.speak(u);
+    }
+
+    /* =========================================================================
+       3. UI, SCOREBOARD & CONTROLS
+       ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg, icon = '⭐') {
+      const b = document.getElementById('toast-banner');
+      document.getElementById('toast-text').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      b.classList.remove('opacity-0', 'translate-y-4');
+      b.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        b.classList.add('opacity-0', 'translate-y-4');
+        b.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function spawnFlyingStars(x, y, count = 1) {
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'flying-star';
+        el.textContent = '⭐';
+        el.style.left = `${x + (Math.random() - 0.5) * 30}px`;
+        el.style.top = `${y + (Math.random() - 0.5) * 20}px`;
+        el.style.setProperty('--tx', `${(Math.random() - 0.5) * 110}px`);
+        el.style.setProperty('--ty', `${-75 - Math.random() * 55}px`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 900);
+      }
+    }
+
+    function setTeamCount(n) {
+      state.teamCount = n;
+      if (state.activeTeamIndex >= n) state.activeTeamIndex = 0;
+      [2, 3, 4].forEach(num => {
+        document.getElementById(`team-btn-${num}`).className = num === n
+          ? 'px-2 py-0.5 rounded-lg text-xs font-bold bg-indigo-600 text-white'
+          : 'px-2 py-0.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200';
+      });
+      renderScoreboard();
+    }
+
+    function setSpeed(spd) {
+      state.speed = spd;
+      ['slow', 'normal', 'fast'].forEach(s => {
+        document.getElementById(`spd-${s}`).className = s === spd
+          ? 'px-2 py-0.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950'
+          : 'px-2 py-0.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200';
+      });
+    }
+
+    function setDuration(sec) {
+      state.duration = sec;
+      [30, 45, 60].forEach(d => {
+        document.getElementById(`dur-${d}`).className = d === sec
+          ? 'px-2 py-0.5 rounded-lg text-xs font-bold bg-sky-500 text-white'
+          : 'px-2 py-0.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200';
+      });
+      if (!run.active) {
+        document.getElementById('hud-timer').textContent = `${sec}s`;
+      }
+    }
+
+    function toggleMandarin() {
+      state.mandarinVisible = !state.mandarinVisible;
+      document.getElementById('mandarin-status').textContent = state.mandarinVisible ? 'ON' : 'OFF';
+      document.querySelectorAll('.zh-text').forEach(el => {
+        el.style.display = state.mandarinVisible ? '' : 'none';
+      });
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+      if (state.soundEnabled) playSFX('star');
+    }
+
+    function triggerFreeze() {
+      state.frozen = true;
+      document.getElementById('freeze-overlay').classList.remove('hidden');
+      playSFX('freeze');
+      speakText('Freeze! Stop moving and hold your ball!');
+    }
+
+    function dismissFreeze() {
+      state.frozen = false;
+      document.getElementById('freeze-overlay').classList.add('hidden');
+      run.lastTime = performance.now();
+    }
+
+    function setActiveTeam(idx) {
+      state.activeTeamIndex = idx;
+      renderScoreboard();
+    }
+
+    function nextTeam() {
+      state.activeTeamIndex = (state.activeTeamIndex + 1) % state.teamCount;
+      renderScoreboard();
+      const t = state.teams[state.activeTeamIndex];
+      showToast(`${t.name}'s Turn! (${t.zh})`, '➡️');
+    }
+
+    function nextTeamAndReady() {
+      nextTeam();
+      stopAndResetToStart();
+    }
+
+    function addStarsToTeam(idx, amount, sourceEvent = null) {
+      state.teams[idx].stars = Math.max(0, state.teams[idx].stars + amount);
+      if (amount > 0) {
+        if (sourceEvent) {
+          spawnFlyingStars(sourceEvent.clientX, sourceEvent.clientY, Math.min(amount, 3));
+        }
+      }
+      renderScoreboard();
+    }
+
+    function awardBonusStar(event, label) {
+      const idx = state.activeTeamIndex;
+      playSFX('star');
+      addStarsToTeam(idx, 1, event);
+      showToast(`+1 ⭐ to ${state.teams[idx].name} (${label})!`, '⭐');
+    }
+
+    function confirmResetStars() {
+      const btn = document.getElementById('btn-reset-stars');
+      if (!state.resetConfirmPending) {
+        state.resetConfirmPending = true;
+        btn.textContent = 'Tap Again!';
+        btn.classList.replace('bg-slate-200', 'bg-rose-500');
+        btn.classList.replace('text-slate-700', 'text-white');
+        setTimeout(() => {
+          state.resetConfirmPending = false;
+          btn.textContent = 'Reset Stars';
+          btn.classList.replace('bg-rose-500', 'bg-slate-200');
+          btn.classList.replace('text-white', 'text-slate-700');
+        }, 3000);
+      } else {
+        state.teams.forEach(t => t.stars = 0);
+        state.resetConfirmPending = false;
+        btn.textContent = 'Reset Stars';
+        btn.classList.replace('bg-rose-500', 'bg-slate-200');
+        btn.classList.replace('text-white', 'text-slate-700');
+        renderScoreboard();
+        showToast('All team stars reset to 0!', '🔄');
+      }
+    }
+
+    function renderScoreboard() {
+      const grid = document.getElementById('scoreboard-grid');
+      grid.className = `grid gap-2 ${
+        state.teamCount === 2 ? 'grid-cols-2' : state.teamCount === 3 ? 'grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'
+      }`;
+      grid.innerHTML = '';
+
+      for (let i = 0; i < state.teamCount; i++) {
+        const t = state.teams[i];
+        const isActive = i === state.activeTeamIndex;
+        const card = document.createElement('div');
+        card.onclick = () => setActiveTeam(i);
+        card.className = `cursor-pointer rounded-2xl p-2 border-2 transition-all ${t.bg} ${t.border} ${
+          isActive ? `ring-4 ${t.ring} shadow-md team-active-card` : 'opacity-85 hover:opacity-100'
+        }`;
+
+        const visibleStars = Math.min(t.stars, 8);
+        let starsRow = '';
+        for (let s = 0; s < visibleStars; s++) starsRow += `<span class="star-pop text-xs">⭐</span>`;
+        if (t.stars > 8) starsRow += `<span class="text-[11px] font-bold text-amber-700 ml-0.5">+${t.stars - 8}</span>`;
+        if (t.stars === 0) starsRow = `<span class="text-[11px] font-semibold text-slate-400">Ready to run!</span>`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full ${t.badge}"></span>
+              <span class="font-bold text-sm ${t.text}">${t.name}</span>
+              <span class="text-xs font-bold opacity-75 zh-text ${t.text}">${t.zh}</span>
+            </div>
+            ${isActive ? `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${t.badge} text-white">Runner</span>` : ''}
+          </div>
+          <div class="flex items-center justify-between mt-1">
+            <div class="flex items-center gap-1">
+              <span class="text-xl">⭐</span>
+              <span class="text-2xl font-bold ${t.text}">${t.stars}</span>
+            </div>
+            <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+              <button onclick="addStarsToTeam(${i}, -1)" class="btn-arcade w-6 h-6 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 text-xs">-1</button>
+              <button onclick="playSFX('star'); addStarsToTeam(${i}, 1, event)" class="btn-arcade px-2 h-6 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs">+1 ⭐</button>
+            </div>
+          </div>
+          <div class="mt-0.5 min-h-[18px] flex items-center flex-wrap gap-0.5">${starsRow}</div>
+        `;
+        grid.appendChild(card);
+      }
+
+      const active = state.teams[state.activeTeamIndex];
+      const badge = document.getElementById('bonus-active-team');
+      badge.textContent = `${active.name} (${active.zh})`;
+      badge.className = `px-2.5 py-1 rounded-full text-xs font-bold ${active.bg} ${active.text} border ${active.border} shrink-0`;
+
+      document.getElementById('start-team-name').textContent = `${active.name} (${active.zh})`;
+
+      if (!state.mandarinVisible) {
+        document.querySelectorAll('.zh-text').forEach(el => el.style.display = 'none');
+      }
+    }
+
+    function openPodium() {
+      const activeTeams = state.teams.slice(0, state.teamCount).sort((a, b) => b.stars - a.stars);
+      const container = document.getElementById('podium-standings');
+      container.innerHTML = '';
+      const medals = ['🥇 1st Place', '🥈 2nd Place', '🥉 3rd Place', '🌟 4th Place'];
+      const heights = ['sm:h-44', 'sm:h-36', 'sm:h-28', 'sm:h-24'];
+
+      activeTeams.forEach((t, idx) => {
+        const div = document.createElement('div');
+        div.className = `${t.bg} border-2 ${t.border} rounded-2xl p-4 flex flex-col justify-between items-center ${heights[idx] || ''}`;
+        div.innerHTML = `
+          <div class="text-sm font-bold ${t.text}">${medals[idx]}</div>
+          <div class="text-xl font-bold ${t.text} mt-1">${t.name} <span class="zh-text text-sm">${t.zh}</span></div>
+          <div class="text-3xl font-bold text-amber-600 mt-2">⭐ ${t.stars}</div>
+        `;
+        container.appendChild(div);
+      });
+
+      document.getElementById('podium-modal').classList.remove('hidden');
+      playSFX('cheer');
+      launchConfetti();
+      speakText(`Congratulations! ${activeTeams[0].name} is the Star Champion!`);
+    }
+
+    function closePodium() {
+      document.getElementById('podium-modal').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       4. SPORT MODE SELECTION & TEACHER BONUS PANEL SYNC
+       ========================================================================= */
+    function selectSportMode(mode) {
+      state.sportMode = mode;
+      state.currentVisualSport = mode === 'relay' ? 'basketball' : mode;
+
+      Object.keys(SPORT_MODES).forEach(id => {
+        const btn = document.getElementById(`tab-${id}`);
+        if (id === mode) {
+          btn.className = `${id === 'relay' ? 'col-span-2 sm:col-span-1 ' : ''}btn-arcade rounded-2xl py-2 px-3 font-bold text-xs sm:text-sm border-2 flex items-center justify-center gap-1.5 shadow-arcade-sm ${SPORT_MODES[id].tabClass}`;
+        } else {
+          btn.className = `${id === 'relay' ? 'col-span-2 sm:col-span-1 ' : ''}btn-arcade rounded-2xl py-2 px-3 font-bold text-xs sm:text-sm border-2 flex items-center justify-center gap-1.5 shadow-arcade-sm bg-white border-slate-200 text-slate-700 hover:bg-slate-50`;
+        }
+      });
+
+      const m = SPORT_MODES[mode];
+      document.getElementById('start-sport-emoji').textContent = m.emoji;
+      document.getElementById('start-title').textContent = m.name;
+
+      const relayBadge = document.getElementById('relay-stage-badge');
+      if (mode === 'relay') {
+        relayBadge.classList.remove('hidden');
+        updateRelayBadge();
+      } else {
+        relayBadge.classList.add('hidden');
+      }
+
+      stopAndResetToStart();
+      syncRightPanel(VOCAB_ITEMS[state.currentVisualSport]);
+    }
+
+    function updateRelayBadge() {
+      const sp = VOCAB_ITEMS[state.currentVisualSport];
+      document.getElementById('relay-stage-badge').textContent = `${sp.emoji} ${sp.en}`;
+    }
+
+    let currentFlashcardItem = VOCAB_ITEMS.basketball;
+    function syncRightPanel(item) {
+      currentFlashcardItem = item;
+      document.getElementById('fc-emoji').textContent = item.emoji;
+      document.getElementById('fc-word-en').textContent = item.en;
+      document.getElementById('fc-word-zh').textContent = item.zh;
+      document.getElementById('fc-tpr-en').textContent = `TPR: ${item.tpr}`;
+      setPatternIndex(state.patternIndex);
+    }
+
+    function speakLiveFlashcard() {
+      speakText(currentFlashcardItem.en);
+    }
+
+    function setPatternIndex(idx) {
+      state.patternIndex = idx;
+      const sportItem = VOCAB_ITEMS[state.currentVisualSport];
+      const actionKey = currentFlashcardItem.type === 'action'
+        ? currentFlashcardItem.id
+        : SPORT_MODES[state.currentVisualSport].actions[0];
+      const actionItem = VOCAB_ITEMS[actionKey];
+
+      const patterns = [
+        { qEn: 'What sport is it?', qZh: '這是什麼運動？', aEn: `It's ${sportItem.en.toLowerCase()}!`, aZh: `這是${sportItem.zh}！` },
+        { qEn: `Can you ${actionItem.en.toLowerCase()} the ball?`, qZh: `你會${actionItem.zh}嗎？`, aEn: 'Yes, I can!', aZh: '是的，我會！' },
+        { qEn: 'What can you do?', qZh: '你會做什麼動作？', aEn: `I can ${actionItem.en.toLowerCase()} the ball!`, aZh: `我會${actionItem.zh}！` }
+      ];
+
+      const p = patterns[idx];
+      document.getElementById('pattern-q-en').textContent = `"${p.qEn}"`;
+      document.getElementById('pattern-q-zh').textContent = p.qZh;
+      document.getElementById('pattern-a-en').textContent = `"${p.aEn}"`;
+      document.getElementById('pattern-a-zh').textContent = p.aZh;
+
+      [0, 1, 2].forEach(i => {
+        document.getElementById(`pat-btn-${i}`).className = i === idx
+          ? 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-violet-600 text-white'
+          : 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+    }
+
+    function speakCurrentPattern(part) {
+      const text = document.getElementById(part === 'q' ? 'pattern-q-en' : 'pattern-a-en').textContent.replace(/"/g, '');
+      speakText(text);
+    }
+
+    /* =========================================================================
+       5. 3-LANE SIDE-SCROLLING RUNNER ENGINE (HTML5 CANVAS 60FPS)
+       ========================================================================= */
+    const canvas = document.getElementById('runner-canvas');
+    const ctx = canvas.getContext('2d');
+    let W = 760, H = 395;
+
+    function resizeCanvas() {
+      const wrap = document.getElementById('canvas-wrapper');
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        W = rect.width;
+        H = rect.height;
+        canvas.width = W;
+        canvas.height = H;
+      }
+    }
+
+    const run = {
+      active: false,
+      timeLeft: 45,
+      runStars: 0,
+      combo: 0,
+      scrollX: 0,
+      lastTime: 0,
+      lane: 1,         // 0=Top, 1=Middle, 2=Bottom
+      playerY: 195,
+      hopTimer: 0,
+      animFrame: 0,
+      mission: null,
+      gateWave: null,  // { x, resolved, cards: [item0, item1, item2] }
+      items: [],       // { type: 'star'|'cone', lane, x, collected }
+      particles: [],   // floating text & star bursts
+      sportFx: null,   // sport-specific celebration animation
+      finishTprAwarded: false,
+      finishTprSpeech: ''
+    };
+
+    function getSpeedPxPerSec() {
+      if (state.speed === 'slow') return 185;
+      if (state.speed === 'fast') return 310;
+      return 245;
+    }
+
+    function getLaneCenterY(laneIdx) {
+      const topPad = 24;
+      const laneH = (H - topPad * 2) / 3;
+      return topPad + laneH * laneIdx + laneH / 2;
+    }
+
+    function moveLane(delta) {
+      const next = Math.max(0, Math.min(2, run.lane + delta));
+      if (next !== run.lane) {
+        run.lane = next;
+        playSFX('lane');
+      }
+    }
+
+    function generateNextMission() {
+      const spId = state.currentVisualSport;
+      const modeActions = SPORT_MODES[spId].actions;
+      const rollType = Math.random();
+
+      let targetItem, promptEn, promptZh, speechText, pool;
+
+      if (rollType < 0.36) {
+        // Sport prompt
+        targetItem = VOCAB_ITEMS[spId];
+        promptEn = `What sport is it? Run to: ${targetItem.en.toUpperCase()}!`;
+        promptZh = `這是什麼運動？跑到「${targetItem.zh}」的門！`;
+        speechText = `What sport is it? Run to ${targetItem.en}!`;
+        pool = ['basketball', 'soccer', 'baseball', 'bowling'].filter(k => k !== targetItem.id);
+      } else if (rollType < 0.70) {
+        // Can you ___ the ball?
+        const actId = modeActions[Math.floor(Math.random() * modeActions.length)];
+        targetItem = VOCAB_ITEMS[actId];
+        promptEn = `Can you ${targetItem.en.toUpperCase()} the ball? Run to: ${targetItem.en.toUpperCase()}!`;
+        promptZh = `你會${targetItem.zh}嗎？跑到「${targetItem.zh}」的門！`;
+        speechText = `Can you ${targetItem.en} the ball? Run to ${targetItem.en}!`;
+        pool = ['throw', 'catch', 'kick', 'bounce', 'roll'].filter(k => k !== targetItem.id);
+      } else {
+        // I can ___ the ball!
+        const actId = modeActions[Math.floor(Math.random() * modeActions.length)];
+        targetItem = VOCAB_ITEMS[actId];
+        promptEn = `"I can ${targetItem.en.toUpperCase()} the ball!" Run to: ${targetItem.en.toUpperCase()}!`;
+        promptZh = `「我會${targetItem.zh}！」跑到「${targetItem.zh}」的門！`;
+        speechText = `I can ${targetItem.en} the ball!`;
+        pool = ['throw', 'catch', 'kick', 'bounce', 'roll'].filter(k => k !== targetItem.id);
+      }
+
+      // Shuffle distractors
+      pool.sort(() => Math.random() - 0.5);
+      const choices = [targetItem, VOCAB_ITEMS[pool[0]], VOCAB_ITEMS[pool[1]]];
+      choices.sort(() => Math.random() - 0.5);
+
+      run.mission = { target: targetItem, promptEn, promptZh, speechText };
+      document.getElementById('mission-text-en').textContent = promptEn;
+      document.getElementById('mission-text-zh').textContent = promptZh;
+      syncRightPanel(targetItem);
+      speakText(speechText);
+
+      // Spawn Gate Wave ahead + Collectible Stars & Cones in between
+      const gateX = W + 240;
+      run.gateWave = { x: gateX, resolved: false, cards: choices };
+
+      run.items = [];
+      // Add 2 floating gold stars and 1 friendly cone between runner and gate
+      const starLane1 = Math.floor(Math.random() * 3);
+      const starLane2 = (starLane1 + 1 + Math.floor(Math.random() * 2)) % 3;
+      const coneLane = 3 - starLane1 - starLane2;
+
+      run.items.push({ type: 'star', lane: starLane1, x: W + 30, collected: false });
+      run.items.push({ type: 'cone', lane: coneLane,  x: W + 95, collected: false });
+      run.items.push({ type: 'star', lane: starLane2, x: W + 150, collected: false });
+    }
+
+    function speakCurrentMission() {
+      if (run.mission) speakText(run.mission.speechText);
+    }
+
+    function startRun() {
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('finish-overlay').classList.add('hidden');
+
+      run.active = true;
+      run.timeLeft = state.duration;
+      run.runStars = 0;
+      run.combo = 0;
+      run.lane = 1;
+      run.playerY = getLaneCenterY(1);
+      run.hopTimer = 0;
+      run.particles = [];
+      run.sportFx = null;
+      run.lastTime = performance.now();
+
+      if (state.sportMode === 'relay') {
+        state.currentVisualSport = RELAY_ORDER[0];
+        updateRelayBadge();
+      } else {
+        state.currentVisualSport = state.sportMode;
+      }
+
+      updateRunHUD();
+      generateNextMission();
+    }
+
+    function stopAndResetToStart() {
+      run.active = false;
+      run.gateWave = null;
+      run.items = [];
+      run.sportFx = null;
+      document.getElementById('finish-overlay').classList.add('hidden');
+      document.getElementById('start-overlay').classList.remove('hidden');
+      document.getElementById('hud-timer').textContent = `${state.duration}s`;
+      document.getElementById('hud-stars').textContent = '0';
+      document.getElementById('hud-combo-box').classList.add('hidden');
+    }
+
+    function updateRunHUD() {
+      document.getElementById('hud-timer').textContent = `${Math.ceil(run.timeLeft)}s`;
+      document.getElementById('hud-stars').textContent = run.runStars;
+      const cb = document.getElementById('hud-combo-box');
+      if (run.combo >= 2) {
+        cb.classList.remove('hidden');
+        document.getElementById('hud-combo').textContent = `🔥 x${run.combo}`;
+      } else {
+        cb.classList.add('hidden');
+      }
+    }
+
+    function triggerSportCelebration(sportId) {
+      const px = W * 0.16;
+      const py = run.playerY;
+
+      if (sportId === 'bowling') {
+        // Bowling ball rolls into 6 pins on the right and scatters them!
+        const pins = [];
+        const baseX = W * 0.72;
+        const baseY = H * 0.5;
+        const coords = [
+          [0, 0], [22, -16], [22, 16], [44, -32], [44, 0], [44, 32]
+        ];
+        coords.forEach(([dx, dy]) => {
+          pins.push({ x: baseX + dx, y: baseY + dy, vx: 0, vy: 0, rot: 0, vRot: 0, hit: false });
+        });
+        run.sportFx = { type: 'bowling', t: 0, ballX: px + 20, ballY: baseY, pins, label: 'STRIKE! 全倒！' };
+      } else if (sportId === 'basketball') {
+        run.sportFx = { type: 'basketball', t: 0, startX: px + 20, startY: py, targetX: W * 0.78, targetY: H * 0.28, label: 'SWISH! 進球！' };
+      } else if (sportId === 'soccer') {
+        run.sportFx = { type: 'soccer', t: 0, startX: px + 20, startY: py, targetX: W * 0.80, targetY: H * 0.48, label: 'GOAL! 得分！' };
+      } else {
+        run.sportFx = { type: 'baseball', t: 0, startX: px + 20, startY: py, label: 'HOME RUN! 全壘打！' };
+      }
+    }
+
+    function spawnCanvasPopText(x, y, text, color = '#facc15') {
+      run.particles.push({ type: 'text', x, y, vy: -1.4, text, color, life: 1.0 });
+    }
+
+    function spawnCanvasStarBurst(x, y, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count;
+        run.particles.push({
+          type: 'star',
+          x, y,
+          vx: Math.cos(ang) * (2.5 + Math.random() * 3),
+          vy: Math.sin(ang) * (2.5 + Math.random() * 3),
+          life: 1.0
+        });
+      }
+    }
+
+    function finishRun() {
+      run.active = false;
+      run.finishTprAwarded = false;
+      const team = state.teams[state.activeTeamIndex];
+      document.getElementById('finish-summary').textContent = `${team.name} earned +${run.runStars} ⭐ on the track!`;
+
+      // Pick a fun TPR challenge from current sport
+      const actions = SPORT_MODES[state.currentVisualSport].actions;
+      const act = VOCAB_ITEMS[actions[Math.floor(Math.random() * actions.length)]];
+      const tprEn = `Stand up, pretend to ${act.en.toUpperCase()} the ball, and say: "Yes, I can! I can ${act.en.toLowerCase()} the ball!"`;
+      const tprZh = `全隊起立做出「${act.zh}」的動作，並大聲說出英文句型！`;
+      run.finishTprSpeech = `Yes, I can! I can ${act.en} the ball!`;
+
+      document.getElementById('finish-tpr-en').textContent = tprEn;
+      document.getElementById('finish-tpr-zh').textContent = tprZh;
+
+      const btn = document.getElementById('btn-finish-tpr');
+      btn.disabled = false;
+      btn.textContent = '⭐ +2 ⭐ Award TPR Bonus!';
+
+      document.getElementById('finish-overlay').classList.remove('hidden');
+      playSFX('cheer');
+      launchConfetti();
+    }
+
+    function speakFinishTpr() {
+      speakText(run.finishTprSpeech);
+    }
+
+    function awardFinishTprBonus(event) {
+      if (run.finishTprAwarded) return;
+      run.finishTprAwarded = true;
+      const idx = state.activeTeamIndex;
+      playSFX('star');
+      addStarsToTeam(idx, 2, event);
+      const btn = document.getElementById('btn-finish-tpr');
+      btn.disabled = true;
+      btn.textContent = '✅ +2 ⭐ TPR Bonus Awarded!';
+      showToast(`+2 ⭐ TPR Bonus to ${state.teams[idx].name}!`, '🤸');
+    }
+
+    /* -------------------------------------------------------------------------
+       UPDATE & DRAW LOOP (60FPS)
+       ------------------------------------------------------------------------- */
+    function updateRunner(dt) {
+      if (!run.active || state.frozen) return;
+
+      // Timer & Relay cycling
+      run.timeLeft -= dt;
+      if (state.sportMode === 'relay') {
+        const elapsed = state.duration - run.timeLeft;
+        const stageLen = state.duration / 4;
+        const stageIdx = Math.min(3, Math.floor(elapsed / stageLen));
+        const nextSport = RELAY_ORDER[stageIdx];
+        if (nextSport !== state.currentVisualSport) {
+          state.currentVisualSport = nextSport;
+          updateRelayBadge();
+          showToast(`Relay Stage: ${VOCAB_ITEMS[nextSport].emoji} ${VOCAB_ITEMS[nextSport].en}!`, '🏆');
+        }
+      }
+
+      if (run.timeLeft <= 0) {
+        run.timeLeft = 0;
+        updateRunHUD();
+        finishRun();
+        return;
+      }
+
+      const speed = getSpeedPxPerSec();
+      run.scrollX = (run.scrollX + speed * dt) % 120;
+      run.animFrame += dt * 12;
+
+      // Smooth player Y interpolation
+      const targetY = getLaneCenterY(run.lane);
+      run.playerY += (targetY - run.playerY) * Math.min(1, dt * 16);
+
+      if (run.hopTimer > 0) run.hopTimer = Math.max(0, run.hopTimer - dt * 2.5);
+
+      const playerX = W * 0.16;
+
+      // Update Collectible Stars & PE Cones
+      run.items.forEach(it => {
+        if (it.collected) return;
+        it.x -= speed * dt;
+        if (Math.abs(it.x - playerX) < 34 && it.lane === run.lane) {
+          it.collected = true;
+          if (it.type === 'star') {
+            run.runStars += 1;
+            addStarsToTeam(state.activeTeamIndex, 1);
+            playSFX('star');
+            spawnCanvasStarBurst(playerX + 10, run.playerY, 6);
+            spawnCanvasPopText(playerX + 10, run.playerY - 24, '+1 ⭐', '#facc15');
+          } else {
+            run.hopTimer = 1.0;
+            playSFX('cone');
+            spawnCanvasPopText(playerX + 10, run.playerY - 24, 'Hop! 🚧', '#fb923c');
+          }
+        }
+      });
+
+      // Update Gate Wave
+      if (run.gateWave) {
+        run.gateWave.x -= speed * dt;
+        if (!run.gateWave.resolved && run.gateWave.x <= playerX + 36) {
+          run.gateWave.resolved = true;
+          const hitCard = run.gateWave.cards[run.lane];
+          if (hitCard.id === run.mission.target.id) {
+            // CORRECT!
+            run.combo++;
+            const pts = run.combo >= 2 ? 3 : 2;
+            run.runStars += pts;
+            addStarsToTeam(state.activeTeamIndex, pts);
+            playSFX('correct');
+            spawnCanvasStarBurst(playerX + 30, run.playerY, 14);
+            spawnCanvasPopText(playerX + 30, run.playerY - 30, `+${pts} ⭐ ${hitCard.en}!`, '#4ade80');
+            triggerSportCelebration(state.currentVisualSport);
+          } else {
+            // WRONG - Gentle Grade 2 encouragement (no elimination!)
+            run.combo = 0;
+            run.hopTimer = 0.8;
+            playSFX('wrong');
+            spawnCanvasPopText(playerX + 30, run.playerY - 28, 'Try again! 再試一次!', '#fbbf24');
+          }
+        }
+
+        if (run.gateWave.x < -140) {
+          generateNextMission();
+        }
+      }
+
+      // Update Particles
+      run.particles.forEach(p => {
+        p.life -= dt * 1.1;
+        if (p.type === 'text') p.y += p.vy;
+        else { p.x += p.vx; p.y += p.vy; }
+      });
+      run.particles = run.particles.filter(p => p.life > 0);
+
+      // Update Sport Celebration Animation
+      if (run.sportFx) {
+        run.sportFx.t += dt;
+        if (run.sportFx.type === 'bowling') {
+          run.sportFx.ballX += 480 * dt;
+          run.sportFx.pins.forEach(pin => {
+            if (!pin.hit && Math.hypot(pin.x - run.sportFx.ballX, pin.y - run.sportFx.ballY) < 42) {
+              pin.hit = true;
+              pin.vx = 180 + Math.random() * 160;
+              pin.vy = (Math.random() - 0.5) * 260;
+              pin.vRot = (Math.random() - 0.5) * 14;
+              playSFX('pin');
+            }
+            if (pin.hit) {
+              pin.x += pin.vx * dt;
+              pin.y += pin.vy * dt;
+              pin.rot += pin.vRot * dt;
+            }
+          });
+        }
+        if (run.sportFx.t > 1.25) run.sportFx = null;
+      }
+
+      updateRunHUD();
+    }
+
+    function drawTrackBackground() {
+      const sp = state.currentVisualSport;
+      const topPad = 24;
+      const laneH = (H - topPad * 2) / 3;
+
+      if (sp === 'basketball') {
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#f59e0b' : '#fbbf24';
+          ctx.fillRect(0, topPad + i * laneH, W, laneH);
+        }
+      } else if (sp === 'soccer') {
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#22c55e' : '#16a34a';
+          ctx.fillRect(0, topPad + i * laneH, W, laneH);
+        }
+      } else if (sp === 'baseball') {
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(0, topPad, W, laneH);
+        ctx.fillStyle = '#d97706'; ctx.fillRect(0, topPad + laneH, W, laneH);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(0, topPad + laneH * 2, W, laneH);
+      } else {
+        // Bowling polished maple lanes
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#fde68a' : '#fcd34d';
+          ctx.fillRect(0, topPad + i * laneH + 4, W, laneH - 8);
+          // Bowling lane arrows
+          ctx.fillStyle = '#92400e';
+          for (let ax = -run.scrollX; ax < W + 120; ax += 120) {
+            const cy = topPad + i * laneH + laneH / 2;
+            ctx.beginPath();
+            ctx.moveTo(ax + 12, cy);
+            ctx.lineTo(ax, cy - 6);
+            ctx.lineTo(ax, cy + 6);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // Dashed scrolling lane dividers
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([24, 24]);
+      ctx.lineDashOffset = run.scrollX;
+      for (let i = 1; i <= 2; i++) {
+        const y = topPad + i * laneH;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    function drawRunnerCharacter() {
+      const px = W * 0.16;
+      const hopOffset = Math.sin(run.hopTimer * Math.PI) * 32;
+      const py = run.playerY - hopOffset;
+      const teamColor = state.teams[state.activeTeamIndex].hex;
+      const legSwing = run.active ? Math.sin(run.animFrame) * 10 : 0;
+
+      ctx.save();
+      ctx.translate(px, py);
+
+      // Shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 26 + hopOffset * 0.4, 20, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-4, 12); ctx.lineTo(-6 + legSwing, 26); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, 12); ctx.lineTo(6 - legSwing, 26); ctx.stroke();
+
+      // Jersey Body
+      ctx.fillStyle = teamColor;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-15, -10, 30, 26, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      // Head
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, -22, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Sporty Headband
+      ctx.fillStyle = teamColor;
+      ctx.fillRect(-13, -30, 26, 5);
+
+      // Happy Eyes & Smile
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(4, -22, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(10, -22, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(7, -18, 4, 0.15, Math.PI - 0.15); ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawItemsAndGates() {
+      // Collectible Stars & PE Cones
+      run.items.forEach(it => {
+        if (it.collected) return;
+        const y = getLaneCenterY(it.lane);
+        if (it.type === 'star') {
+          const bob = Math.sin(performance.now() * 0.008 + it.x) * 5;
+          ctx.font = '28px Quicksand';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('⭐', it.x, y + bob);
+        } else {
+          // Friendly Orange PE Cone
+          ctx.fillStyle = '#f97316';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(it.x, y - 16);
+          ctx.lineTo(it.x - 14, y + 14);
+          ctx.lineTo(it.x + 14, y + 14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      });
+
+      // 3-Lane Gate Cards
+      if (run.gateWave) {
+        const cardW = 132;
+        const cardH = 82;
+        run.gateWave.cards.forEach((item, laneIdx) => {
+          const cx = run.gateWave.x;
+          const cy = getLaneCenterY(laneIdx);
+
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.roundRect(cx - cardW / 2, cy - cardH / 2, cardW, cardH, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '28px Quicksand';
+          ctx.fillText(item.emoji, cx, cy - 17);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 18px Quicksand';
+          ctx.fillText(item.en, cx, cy + 12);
+
+          if (state.mandarinVisible) {
+            ctx.fillStyle = '#64748b';
+            ctx.font = '700 12px Quicksand';
+            ctx.fillText(item.zh, cx, cy + 30);
+          }
+          ctx.restore();
+        });
+      }
+    }
+
+    function drawSportCelebration() {
+      if (!run.sportFx) return;
+      const fx = run.sportFx;
+
+      ctx.save();
+      if (fx.type === 'bowling') {
+        // Draw 6 pins
+        fx.pins.forEach(p => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(0, 0, 7, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-5, -5, 10, 3);
+          ctx.restore();
+        });
+        // Rolling bowling ball
+        ctx.font = '34px Quicksand';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎳', fx.ballX, fx.ballY);
+      } else if (fx.type === 'basketball') {
+        const prog = Math.min(1, fx.t / 0.8);
+        const bx = fx.startX + (fx.targetX - fx.startX) * prog;
+        const by = fx.startY + (fx.targetY - fx.startY) * prog - Math.sin(prog * Math.PI) * 90;
+        // Hoop
+        ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(fx.targetX - 24, fx.targetY); ctx.lineTo(fx.targetX + 24, fx.targetY); ctx.stroke();
+        ctx.font = '32px Quicksand'; ctx.textAlign = 'center';
+        ctx.fillText('🏀', bx, by);
+      } else if (fx.type === 'soccer') {
+        const prog = Math.min(1, fx.t / 0.7);
+        const bx = fx.startX + (fx.targetX - fx.startX) * prog;
+        const by = fx.startY + (fx.targetY - fx.startY) * prog;
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
+        ctx.strokeRect(fx.targetX - 18, fx.targetY - 38, 42, 76);
+        ctx.font = '32px Quicksand'; ctx.textAlign = 'center';
+        ctx.fillText('⚽', bx, by);
+      } else {
+        const prog = Math.min(1, fx.t / 0.8);
+        const bx = fx.startX + prog * (W * 0.7);
+        const by = fx.startY - Math.sin(prog * Math.PI) * 140;
+        ctx.font = '30px Quicksand'; ctx.textAlign = 'center';
+        ctx.fillText('⚾', bx, by);
+      }
+
+      // Big Sport Shoutout
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.font = '700 32px Quicksand';
+      ctx.textAlign = 'center';
+      ctx.strokeText(fx.label, W / 2, 54);
+      ctx.fillText(fx.label, W / 2, 54);
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      run.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.textAlign = 'center';
+        if (p.type === 'text') {
+          ctx.font = '700 20px Quicksand';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 4;
+          ctx.strokeText(p.text, p.x, p.y);
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.text, p.x, p.y);
+        } else {
+          ctx.font = '20px Quicksand';
+          ctx.fillText('⭐', p.x, p.y);
+        }
+        ctx.restore();
+      });
+    }
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - (run.lastTime || now)) / 1000);
+      run.lastTime = now;
+
+      updateRunner(dt);
+
+      ctx.clearRect(0, 0, W, H);
+      drawTrackBackground();
+      drawItemsAndGates();
+      drawRunnerCharacter();
+      drawSportCelebration();
+      drawParticles();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    /* =========================================================================
+       6. CONFETTI CELEBRATION
+       ========================================================================= */
+    function launchConfetti() {
+      const c = document.getElementById('confetti-canvas');
+      const cx = c.getContext('2d');
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      const colors = ['#f43f5e', '#38bdf8', '#10b981', '#facc15', '#a855f7'];
+      const parts = Array.from({ length: 70 }, () => ({
+        x: c.width / 2 + (Math.random() - 0.5) * 280,
+        y: c.height * 0.4,
+        vx: (Math.random() - 0.5) * 15,
+        vy: -Math.random() * 13 - 4,
+        size: Math.random() * 9 + 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 14
+      }));
+
+      function step() {
+        cx.clearRect(0, 0, c.width, c.height);
+        let alive = 0;
+        parts.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.42; p.rot += p.vRot;
+          if (p.y < c.height + 30) {
+            alive++;
+            cx.save();
+            cx.translate(p.x, p.y);
+            cx.rotate((p.rot * Math.PI) / 180);
+            cx.fillStyle = p.color;
+            cx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            cx.restore();
+          }
+        });
+        if (alive > 0) requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    /* =========================================================================
+       7. INPUT LISTENERS & INITIALIZATION
+       ========================================================================= */
+    window.onload = function () {
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      // Direct Tap / Click on any of the 3 lanes
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!run.active || state.frozen) return;
+        const rect = canvas.getBoundingClientRect();
+        const relY = e.clientY - rect.top;
+        const tappedLane = Math.max(0, Math.min(2, Math.floor((relY / rect.height) * 3)));
+        if (tappedLane !== run.lane) {
+          run.lane = tappedLane;
+          playSFX('lane');
+        }
+      });
+
+      // Keyboard Up/Down or W/S
+      window.addEventListener('keydown', (e) => {
+        if (!run.active || state.frozen) return;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          e.preventDefault();
+          moveLane(-1);
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          moveLane(1);
+        }
+      });
+
+      setTeamCount(4);
+      setSpeed('normal');
+      setDuration(45);
+      selectSportMode('basketball');
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
